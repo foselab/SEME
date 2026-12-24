@@ -1,0 +1,26 @@
+# Type of every column of data/dataset.csv: numerical or categorical. TO BE FILLED IN for your dataset.
+#
+# Write one line per column below these comments:
+#
+#     <column name>: <type>
+#
+# - Column name: exactly as in the header of the CSV (capital letters, spaces and accents count). Put it in quotes if it
+#   starts with a symbol, contains `: ` or ` #`, or is a number or a word such as yes, no, on, off, true, false, null.
+# - numerical: quantities, integer or decimal (an age, a size, a laboratory value, a number of days).
+# - categorical: labels and codes, also when the codes are numbers (a sex, a grade 1/2/3, a 0/1 flag, an event status).
+#
+# Every column of the CSV needs a type, including the `target` of config.yaml, which must be categorical: the pipeline
+# checks it before training and names the columns to fix. Names listed here but absent from the CSV are ignored.
+# Identifiers, dates and free text have no valid type: remove them from the CSV (see "Dataset" in README.md).
+#
+# `python make_columns.py` writes a first version of the list from data/dataset.csv, to be checked by hand: it takes
+# every integer column with more than 10 distinct values for a quantity, also when they are codes.
+#
+# Example:
+#
+#     age: numerical
+#     tumor_size_mm: numerical
+#     sex: categorical
+#     tumor_grade: categorical
+#     "follow-up: days": numerical
+

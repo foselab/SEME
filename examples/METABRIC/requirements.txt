@@ -1,0 +1,31 @@
+# Python 3.13 (tested with 3.13.14). The CUDA 12.6 build of torch still supports Pascal GPUs (sm_60).
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.14.1+cu126
+ctgan==0.12.1
+sdv==1.35.0
+copulas==0.14.1
+rdt==1.22.0
+numpy==2.5.3
+pandas==2.3.3
+scikit-learn==1.9.1
+scipy==1.18.1
+xgboost==3.4.1
+PyYAML==6.0.3
+# clinical analyses (src/clinical.py): lifelines, for the 95% CI of the cumulative incidence, with its dependencies;
+# wrapt pinned to a stable release
+lifelines==0.30.3
+autograd==1.9.1
+autograd-gamma==0.5.0
+formulaic==1.2.2
+interface_meta==2.0.1
+wrapt==2.5.2
+# figures (src/plots.py)
+matplotlib==3.11.2
+seaborn==0.13.2
+# imported by the TabSyn and Synthetic-Data-Privacy code
+category_encoders==2.11.1
+icecream==2.2.0
+tomli==2.4.1
+tomli_w==1.2.0
+six==1.17.0
+tqdm==4.70.1

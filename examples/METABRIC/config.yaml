@@ -1,0 +1,82 @@
+# Settings of the METABRIC example, the ones used in the paper. Input: data/dataset.csv, already sanitized; column
+# types: columns.yaml; outputs: runs/, plots/.
+# Specific to METABRIC: `target` and the whole `clinical` section. The rest is the config.yaml of the package.
+seed: 42                         # global seed: default split, training and sampling of every generator
+target: NPI_GROUP                # TabSyn target column, split stratification, utility label: groups of the Nottingham
+                                 # Prognostic Index (Good / Moderate / Poor, add_npi_group.py)
+
+train_size: 0.8                  # default split 80/10/10: only the training part is used
+n_samples: 5000                  # rows of the default synthetic datasets
+
+tvae:                            # ctgan.TVAE; with fewer updates (600 epochs, batch 200) it left out rare categories
+  epochs: 2000
+  batch_size: 100
+  embedding_dim: 128
+  compress_dims: [128, 128]
+  decompress_dims: [128, 128]
+
+tabsyn:                          # official repository, patched (patches/tabsyn.patch)
+  vae_epochs: 4000
+  diff_epochs: 6000
+
+# SDV 1.35.0 synthesizers. Epochs and pac are not the SDV defaults: with 300 epochs and pac 10 (10 packs per batch of
+# 100) the GANs did not learn any correlation.
+ctgan:                           # sdv CTGANSynthesizer
+  epochs: 1000
+  batch_size: 100
+  pac: 1
+  enforce_rounding: false
+  enforce_min_max_values: true
+  enable_gpu: false
+
+copulagan:                       # sdv CopulaGANSynthesizer
+  epochs: 1000
+  batch_size: 100
+  pac: 1
+  enforce_rounding: false
+  enforce_min_max_values: true
+  enable_gpu: false
+
+gaussiancopula:                  # sdv GaussianCopulaSynthesizer
+  enforce_rounding: false
+  enforce_min_max_values: true
+
+security:                        # --security, --security-only: protocol of Synthetic-Data-Privacy
+  workers: 2                     # security splits trained at the same time, one process each (they share the GPU)
+  train_size: 0.8                # 80/20 train/holdout
+  sample_frac: 0.2               # members and non-members attacked, fraction of |train|
+  reference_frac: 0.1            # DOMIAS reference set, fraction of |train|
+  split_seeds: [5305744, 5680651, 7972578, 18034864, 97736577, 154830022, 183746029,
+                231614367, 255564838, 291458166, 302651695, 311380335, 353704319,
+                392090150, 472537969, 476408914, 497060577, 530757929, 543799220,
+                551330140, 556836201, 685879090, 686965655, 697331522, 786750199,
+                794988448, 877221475, 906137553, 930979619, 956886724]   # split_seeds of its main.py @8d68103
+
+# Clinical analyses (src/clinical.py, last step): NPI groups and relapse. Codes are the values of the cBioPortal tables;
+# labels are free text; times are in months.
+clinical:
+  units_per_year: 12
+  group: {name: NPI group, column: NPI_GROUP, levels: [Good, Moderate, Poor]}
+  endpoint:                              # loco-regional or distant relapse, or breast cancer death
+    label: Relapse
+    event: {RFS_STATUS: ["1:Recurred"]}
+    competing: {VITAL_STATUS: [Died of Other Causes]}
+    times: {RFS_STATUS: RFS_MONTHS, VITAL_STATUS: OS_MONTHS}   # time column of every status column
+  multivariate:                          # Fine-Gray model of the endpoint
+    shown: Grade                         # variable reported, adjusted for the others
+    predictors:                          # variable: {term: {column: condition} (1 where it holds) or numerical column};
+                                         # the 6 NC patients of PAM50 count as Luminal A
+      Grade: {G2 vs G1: {GRADE: [2]}, G3 vs G1: {GRADE: [3]}}
+      HER2: {Positive vs negative: {HER2_STATUS: [Positive]}}
+      Histotype: {Lobular vs ductal/NST: {HISTOLOGICAL_SUBTYPE: [Lobular]},
+                  Other vs ductal/NST: {HISTOLOGICAL_SUBTYPE: [Medullary, Metaplastic, Mixed, Mucinous, Other,
+                                                               "Tubular/ cribriform"]}}
+      PAM50 subtype: {Luminal B vs Luminal A: {CLAUDIN_SUBTYPE: [LumB]},
+                      HER2-enriched vs Luminal A: {CLAUDIN_SUBTYPE: [Her2]},
+                      Basal-like vs Luminal A: {CLAUDIN_SUBTYPE: [Basal]},
+                      Claudin-low vs Luminal A: {CLAUDIN_SUBTYPE: [claudin-low]},
+                      Normal-like vs Luminal A: {CLAUDIN_SUBTYPE: [Normal]}}
+      Nodal status: {Positive vs negative: {LYMPH_NODES_EXAMINED_POSITIVE: "> 0"}}
+      Tumor size: {per mm: TUMOR_SIZE}
+      Age: {≥ 70 vs < 70 years: {AGE_AT_DIAGNOSIS: ">= 70"}}
+      PR status: {Negative vs positive: {PR_STATUS: [Negative]}}
